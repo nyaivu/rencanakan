@@ -20,3 +20,9 @@
   - Menambahkan `DensityRules` dan `CalendarDensityScreen` (T14) untuk menampilkan jadwal serta deadline harian/mingguan lengkap dengan indikator hari padat dan rawan burnout.
   - Menambahkan `ActivityLog`, `AppNotification`, `NotificationRepository`, `NotificationProvider` (`NotificationScope`), `ActivityHistoryScreen`, dan `NotificationsScreen` (T15) untuk log aktivitas, pengingat kontekstual, dan status baca.
   - Menghubungkan `PreflightScope` dan `NotificationScope` di `lib/app.dart` serta menangani state `loading`, `empty`, dan `error` di ketiga fitur.
+
+## 2026-12-17 | Audit & Kelengkapan Permission AndroidManifest.xml
+
+- **Tindakan Agen:**
+  - Memeriksa `android/app/src/main/AndroidManifest.xml` dan menambahkan permission yang relevan (`INTERNET`, `CAMERA`, `READ_MEDIA_IMAGES`, `READ_EXTERNAL_STORAGE` maxSdk 32, `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`, `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`) beserta komentar penjelas.
+  - Memastikan tidak ada API key/token/secret di manifest dan tidak mengubah file build/Gradle.

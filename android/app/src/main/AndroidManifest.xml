@@ -1,4 +1,28 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Akses internet untuk sinkronisasi data dengan Supabase (T09). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Akses kamera untuk foto papan tulis / lampiran tugas (T05, T12). -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <!-- Akses galeri foto pada Android 13+ (API 33+) untuk lampiran gambar (T05, T12). -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+
+    <!-- Akses penyimpanan galeri untuk kompatibilitas Android 12 ke bawah (API <= 32). -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+
+    <!-- Akses lokasi untuk estimasi waktu berangkat pada Pre-Flight Readiness (T13). -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
+    <!-- Izin tampilkan notifikasi pengingat pada Android 13+ (T15). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Izin penjadwalan pengingat tepat waktu sebelum jadwal atau deadline (T15). -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
     <application
         android:label="rencanakan"
         android:name="${applicationName}"
