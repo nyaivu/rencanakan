@@ -61,50 +61,50 @@
 - **Status:** `Todo`
 - **Kriteria Uji:** Pengaturan sinkronisasi, izin akses perangkat, dan pembersihan cache berjalan; halaman About memuat NIM dan nama lengkap seluruh anggota tim.
 
-### T09 — Model Data, Penyimpanan Lokal & Sinkronisasi Cloud
+### T09 — Model Data, Penyimpanan Lokal & Sinkronisasi Supabase (`.env`)
 
 - **Penanggung Jawab:** `Marvello`
 - **Status:** `Todo`
-- **Kriteria Uji:** Entitas utama tersimpan lokal dan tersinkronisasi dengan backend cloud; kondisi `loading`, data kosong (`empty`), dan gagal koneksi (`error`) tertangani di UI.
+- **Kriteria Uji:** Model Dart selaras dengan tabel Supabase (`profiles`, `tasks`, `task_steps`, `schedules`, `quick_notes`, `preflight_items`, `activity_logs`, `notifications`); penyimpanan lokal bekerja berdampingan dengan sinkronisasi Supabase menggunakan konfigurasi dari `.env` (tanpa secret/service role key di kode dan dengan `.env` masuk `.gitignore`); kondisi `loading`, data kosong (`empty`), dan gagal koneksi (`error`) tertangani di UI.
 
 ### T10 — Beranda Asisten (Today's Briefing)
 
 - **Penanggung Jawab:** `Marvello`
 - **Status:** `Todo`
-- **Kriteria Uji:** Menampilkan ringkasan situasi hari ini, jadwal terdekat, tugas paling mendesak beserta alasan prioritasnya, dan satu saran langkah berikutnya.
+- **Kriteria Uji:** Mengambil jadwal dan tugas melalui repository (Supabase + cache lokal), lalu menampilkan ringkasan situasi hari ini, jadwal terdekat, tugas paling mendesak beserta alasan prioritasnya, dan satu saran langkah berikutnya dengan penanganan `loading`, `empty`, dan `error`.
 
 ### T11 — Action Queue (Daftar Tugas & Tindak Lanjut)
 
 - **Penanggung Jawab:** `Marvello`
 - **Status:** `Todo`
-- **Kriteria Uji:** Menampilkan daftar tugas terurut otomatis dengan alasan _"kenapa penting sekarang"_, pencarian/filter, tambah/edit/hapus tugas, dan validasi input form.
+- **Kriteria Uji:** Operasi tambah/ubah/hapus/status tugas (`tasks`) tersinkronisasi dengan Supabase dan cache lokal, terurut otomatis dengan alasan _"kenapa penting sekarang"_, mendukung pencarian/filter, validasi input form, serta penanganan `loading`, `empty`, dan `error`.
 
 ### T12 — Detail Tugas & Panduan Eksekusi
 
 - **Penanggung Jawab:** `Marvello`
 - **Status:** `Todo`
-- **Kriteria Uji:** Menampilkan detail tugas, daftar `sub-step` (tambah, centang, hapus), catatan pendukung, serta unggah/tampil foto lampiran dari kamera/galeri.
+- **Kriteria Uji:** Menampilkan detail tugas, mengelola `sub-step` (`task_steps`: tambah, centang, hapus) tersinkronisasi ke Supabase/lokal, menyimpan catatan pendukung, serta mengambil/memilih foto dari kamera/galeri dan mengunggah/menyimpan lampirannya secara aman.
 
 ### T13 — Asisten Persiapan (Pre-Flight / Readiness)
 
 - **Penanggung Jawab:** `Marvello`
 - **Status:** `Todo`
-- **Kriteria Uji:** Menampilkan checklist kesiapan per jenis kegiatan (`kelas`, `praktikum`, `ujian`), centang item tersimpan lokal, dan estimasi/lokasi berjalan sesuai kebutuhan fitur perangkat.
+- **Kriteria Uji:** Mengelola checklist kesiapan (`preflight_items`) per jenis kegiatan (`kelas`, `praktikum`, `ujian`) dengan penyimpanan lokal dan sinkronisasi Supabase, serta estimasi/lokasi berjalan sesuai kebutuhan fitur perangkat.
 
 ### T14 — Kalender & Linimasa Kepadatan
 
 - **Penanggung Jawab:** `Marvello`
 - **Status:** `Todo`
-- **Kriteria Uji:** Menampilkan jadwal kuliah dan deadline harian/mingguan dengan indikator kepadatan agar hari yang terlalu padat/rawan burnout terlihat jelas.
+- **Kriteria Uji:** Mengambil jadwal (`schedules`) dan deadline tugas (`tasks`) dari repository (Supabase + lokal) dan menampilkannya secara harian/mingguan dengan indikator kepadatan agar hari padat/rawan burnout terlihat jelas.
 
 ### T15 — Riwayat & Log Aktivitas + Pusat Notifikasi Cerdas
 
 - **Penanggung Jawab:** `Marvello`
 - **Status:** `Todo`
-- **Kriteria Uji:** Log aktivitas/tugas selesai tercatat rapi; notifikasi lokal terjadwal muncul pada momen relevan (misalnya persiapan sebelum jadwal atau tugas tertunda) dan bisa ditandai sudah dibaca.
+- **Kriteria Uji:** Mencatat dan memuat log aktivitas (`activity_logs`) serta notifikasi (`notifications`) dari Supabase/lokal; notifikasi lokal terjadwal muncul pada momen relevan (misalnya persiapan sebelum jadwal atau tugas tertunda) dan status baca tersinkronisasi.
 
-### T16 — Uji Integrasi End-to-End, Audit Keamanan & Rilis APK
+### T16 — Uji Integrasi End-to-End, Audit Keamanan `.env` & Rilis APK
 
 - **Penanggung Jawab:** `Ripa`, `Marvello`
 - **Status:** `Todo`
-- **Kriteria Uji:** Seluruh 15 layar terhubung, alur utama tuntas di HP Android, tidak ada API key/password/secret di repository, dan file APK siap pasang terbit di GitHub Releases.
+- **Kriteria Uji:** Seluruh 15 layar terhubung dengan alur Supabase + penyimpanan lokal tuntas di HP Android (termasuk kasus negatif), dipastikan `.env` tidak ter-commit ke Git dan tidak ada API key/secret/password yang bocor di repository maupun `ai-log`, serta file APK siap pasang terbit di GitHub Releases.
