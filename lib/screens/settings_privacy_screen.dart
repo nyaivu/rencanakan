@@ -87,7 +87,8 @@ class _SettingsPrivacyScreenState extends State<SettingsPrivacyScreen> {
                     'Untuk melampirkan foto papan tulis di Quick Capture',
                   ),
                   value: _cameraPermissionGranted,
-                  onChanged: (v) => setState(() => _cameraPermissionGranted = v),
+                  onChanged: (v) =>
+                      setState(() => _cameraPermissionGranted = v),
                 ),
                 const Divider(height: 1),
                 SwitchListTile(
@@ -111,13 +112,13 @@ class _SettingsPrivacyScreenState extends State<SettingsPrivacyScreen> {
                 ListTile(
                   leading: Icon(Icons.person_outline),
                   title: Text('Ripa'),
-                  subtitle: Text('NIM: [Isi NIM Ripa] • Anggota A (T01–T08)'),
+                  subtitle: Text('NIM: 2455011011 • Anggota A (T01–T08)'),
                 ),
                 Divider(height: 1),
                 ListTile(
                   leading: Icon(Icons.person_outline),
                   title: Text('Marvello'),
-                  subtitle: Text('NIM: [Isi NIM Marvello] • Anggota B (T09–T15)'),
+                  subtitle: Text('NIM: 2455011013 • Anggota B (T09–T15)'),
                 ),
               ],
             ),

@@ -1,4 +1,9 @@
 # Miscellaneous
+.env
+*.key
+*.jks
+*.keystore
+key.properties
 *.class
 *.log
 *.pyc
