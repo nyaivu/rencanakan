@@ -1,0 +1,129 @@
+import 'package:flutter/material.dart';
+
+import '../core/routes/app_routes.dart';
+import '../providers/note_provider.dart';
+
+/// Layar Inbox untuk mengolah catatan mentah Quick Capture menjadi poin tindakan.
+class InboxScreen extends StatelessWidget {
+  const InboxScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final noteProvider = NoteScope.of(context);
+    final notes = noteProvider.notes;
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Inbox Asisten'),
+        actions: [
+          if (notes.any((n) => n.isDraft))
+            TextButton.icon(
+              onPressed: noteProvider.classifyAllDrafts,
+              icon: const Icon(Icons.auto_fix_high_outlined),
+              label: const Text('Olah Otomatis'),
+            ),
+        ],
+      ),
+      body: notes.isEmpty
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.inbox_outlined,
+                      size: 56,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Inbox masih kosong',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Catat instruksi dosen atau foto papan tulis lewat Quick Capture.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).pushNamed(AppRoutes.quickCapture);
+                      },
+                      icon: const Icon(Icons.add),
+                      label: const Text('Buka Quick Capture'),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: notes.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              itemBuilder: (context, index) {
+                final note = notes[index];
+                return Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Chip(
+                              label: Text(note.category.toUpperCase()),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            const SizedBox(width: 8),
+                            if (note.isDraft)
+                              const Text(
+                                'Draft',
+                                style: TextStyle(fontSize: 12),
+                              ),
+                            const Spacer(),
+                            if (note.isConverted)
+                              const Icon(
+                                Icons.check_circle,
+                                size: 18,
+                                color: Colors.green,
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(note.content),
+                        if (!note.isConverted) ...[
+                          const SizedBox(height: 10),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: OutlinedButton.icon(
+                              onPressed: () async {
+                                await noteProvider.convertToActionQueue(note.id);
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Dikonversi ke Action Queue.',
+                                    ),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.arrow_forward_rounded),
+                              label: const Text('Konversi ke Action Queue'),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+    );
+  }
+}
