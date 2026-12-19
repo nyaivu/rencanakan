@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/utils/uuid_generator.dart';
 import '../models/activity_log.dart';
 import '../models/app_notification.dart';
 import '../models/study_schedule.dart';
@@ -52,8 +53,8 @@ class NotificationProvider extends ChangeNotifier {
   }) async {
     final now = DateTime.now();
     final log = ActivityLog(
-      id: 'log-${now.microsecondsSinceEpoch}',
-      userId: 'local-user',
+      id: UuidGenerator.v4(),
+      userId: UuidGenerator.currentUserId(),
       actionType: actionType,
       summary: summary,
       relatedId: relatedId,
@@ -75,12 +76,13 @@ class NotificationProvider extends ChangeNotifier {
     for (final schedule in schedules) {
       final minsUntil = schedule.startTime.difference(now).inMinutes;
       if (minsUntil > 0 && minsUntil <= 180) {
-        final notifId = 'notif-sched-${schedule.id}';
+        final notifId =
+            UuidGenerator.deterministicFromSeed('notif-sched-${schedule.id}');
         if (!_notifications.any((n) => n.id == notifId)) {
           await _repository.saveNotification(
             AppNotification(
               id: notifId,
-              userId: 'local-user',
+              userId: UuidGenerator.currentUserId(),
               title: 'Persiapan: ${schedule.title}',
               message:
                   'Jadwal dimulai dalam $minsUntil menit. Cek Pre-Flight sebelum berangkat.',
@@ -99,12 +101,13 @@ class NotificationProvider extends ChangeNotifier {
     for (final task in tasks.where((t) => !t.isDone)) {
       final hoursLeft = task.deadline.difference(now).inHours;
       if (hoursLeft <= 24) {
-        final notifId = 'notif-task-${task.id}';
+        final notifId =
+            UuidGenerator.deterministicFromSeed('notif-task-${task.id}');
         if (!_notifications.any((n) => n.id == notifId)) {
           await _repository.saveNotification(
             AppNotification(
               id: notifId,
-              userId: 'local-user',
+              userId: UuidGenerator.currentUserId(),
               title: 'Tindak Lanjut: ${task.title}',
               message: hoursLeft < 0
                   ? 'Tugas sudah melewati tenggat. Segera selesaikan atau atur ulang.'

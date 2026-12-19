@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/utils/uuid_generator.dart';
 import '../models/user_profile.dart';
 import '../repositories/auth_repository.dart';
 
@@ -154,7 +155,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       final base = _currentProfile ??
           const UserProfile(
-            id: 'local-user',
+            id: UuidGenerator.defaultLocalUserId,
             name: 'Mahasiswa',
             email: 'mahasiswa@kampus.ac.id',
           );

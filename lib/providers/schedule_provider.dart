@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/utils/uuid_generator.dart';
 import '../models/study_schedule.dart';
 import '../repositories/schedule_repository.dart';
 
@@ -41,7 +42,7 @@ class ScheduleProvider extends ChangeNotifier {
     String locationLabel = '',
     required DateTime startTime,
     required DateTime endTime,
-    String userId = 'local-user',
+    String? userId,
   }) async {
     final trimmedTitle = title.trim();
     if (trimmedTitle.isEmpty) {
@@ -59,8 +60,8 @@ class ScheduleProvider extends ChangeNotifier {
     try {
       final now = DateTime.now();
       final schedule = StudySchedule(
-        id: 'sched-${now.microsecondsSinceEpoch}',
-        userId: userId,
+        id: UuidGenerator.v4(),
+        userId: userId ?? UuidGenerator.currentUserId(),
         title: trimmedTitle,
         courseName: courseName.trim(),
         locationLabel: locationLabel.trim(),

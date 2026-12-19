@@ -1,3 +1,4 @@
+import '../core/utils/uuid_generator.dart';
 import '../models/study_schedule.dart';
 import 'local_cache_store.dart';
 import 'supabase_rest_client.dart';
@@ -110,8 +111,8 @@ class ScheduleRepository {
     final today = DateTime(now.year, now.month, now.day);
     return [
       StudySchedule(
-        id: 'sched-1',
-        userId: 'local-user',
+        id: '33333333-3333-4333-8333-000000000001',
+        userId: UuidGenerator.defaultLocalUserId,
         title: 'Kuliah Pemrograman Mobile',
         courseName: 'Pemrograman Mobile',
         locationLabel: 'Gedung FIK Ruang 302',
@@ -122,8 +123,8 @@ class ScheduleRepository {
         updatedAt: now,
       ),
       StudySchedule(
-        id: 'sched-2',
-        userId: 'local-user',
+        id: '33333333-3333-4333-8333-000000000002',
+        userId: UuidGenerator.defaultLocalUserId,
         title: 'Praktikum Basis Data',
         courseName: 'Sistem Basis Data',
         locationLabel: 'Lab Komputer 2',

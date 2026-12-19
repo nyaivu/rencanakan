@@ -4,12 +4,39 @@ import 'dart:io';
 import '../core/constants/supabase_config.dart';
 import '../core/errors/app_exception.dart';
 
-/// Client REST ringan untuk berkomunikasi dengan Supabase PostgREST menggunakan `.env`.
+/// Hasil sesi autentikasi dari Supabase Auth (`/auth/v1`).
+class SupabaseAuthSession {
+  const SupabaseAuthSession({
+    required this.userId,
+    required this.email,
+    this.accessToken,
+    this.fullName,
+  });
+
+  final String userId;
+  final String email;
+  final String? accessToken;
+  final String? fullName;
+}
+
+/// Client REST ringan untuk berkomunikasi dengan Supabase PostgREST, Storage,
+/// dan Supabase Auth menggunakan konfigurasi `.env`.
 class SupabaseRestClient {
   SupabaseRestClient({SupabaseConfig? config})
       : config = config ?? SupabaseConfig.load();
 
   final SupabaseConfig config;
+
+  static String? _sessionAccessToken;
+
+  /// Menyimpan atau menghapus JWT access token aktif dari Supabase Auth
+  /// agar seluruh request REST & Storage memakai `auth.uid()` yang valid.
+  static void setSessionToken(String? token) {
+    _sessionAccessToken =
+        (token != null && token.trim().isNotEmpty) ? token.trim() : null;
+  }
+
+  static String? get sessionToken => _sessionAccessToken;
 
   bool get isConfigured => config.isConfigured;
 
@@ -123,7 +150,7 @@ class SupabaseRestClient {
     required String bucket,
     required String objectPath,
     required String localFilePath,
-    String contentType = 'image/jpeg',
+    String? contentType,
   }) async {
     if (!isConfigured) {
       throw const AppException('Konfigurasi Supabase (.env) belum aktif.');
@@ -134,6 +161,14 @@ class SupabaseRestClient {
       throw const AppException('File lokal tidak ditemukan untuk diunggah.');
     }
 
+    final lower = localFilePath.toLowerCase();
+    final resolvedContentType = contentType ??
+        (lower.endsWith('.png')
+            ? 'image/png'
+            : lower.endsWith('.webp')
+                ? 'image/webp'
+                : 'image/jpeg');
+
     final bytes = await file.readAsBytes();
     final uri = Uri.parse('${config.url}/storage/v1/object/$bucket/$objectPath');
     final client = HttpClient();
@@ -142,7 +177,7 @@ class SupabaseRestClient {
       final request = await client.postUrl(uri);
       _applyHeaders(request.headers);
       request.headers.set('x-upsert', 'true');
-      request.headers.set(HttpHeaders.contentTypeHeader, contentType);
+      request.headers.set(HttpHeaders.contentTypeHeader, resolvedContentType);
       request.add(bytes);
       final response = await request.close();
       await response.drain<void>();
@@ -163,9 +198,140 @@ class SupabaseRestClient {
     }
   }
 
+  /// Login menggunakan email & password ke Supabase Auth (`/auth/v1/token`).
+  Future<SupabaseAuthSession> signInWithPassword({
+    required String email,
+    required String password,
+  }) async {
+    if (!isConfigured) {
+      throw const AppException('Konfigurasi Supabase (.env) belum aktif.');
+    }
+
+    final uri = Uri.parse('${config.url}/auth/v1/token?grant_type=password');
+    final client = HttpClient();
+    client.connectionTimeout = const Duration(seconds: 8);
+    try {
+      final request = await client.postUrl(uri);
+      request.headers.set('apikey', config.anonKey);
+      request.headers.set('Accept', 'application/json');
+      request.headers.contentType = ContentType.json;
+      request.write(jsonEncode({
+        'email': email.trim(),
+        'password': password,
+      }));
+      final response = await request.close();
+      final body = await response.transform(utf8.decoder).join();
+      final decoded = jsonDecode(body);
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        if (decoded is Map<String, dynamic>) {
+          final user = decoded['user'] as Map?;
+          final meta = user?['user_metadata'] as Map?;
+          final token = decoded['access_token']?.toString();
+          setSessionToken(token);
+          return SupabaseAuthSession(
+            userId: (user?['id'] ?? '').toString(),
+            email: (user?['email'] ?? email.trim()).toString(),
+            accessToken: token,
+            fullName: meta?['full_name']?.toString(),
+          );
+        }
+      }
+
+      throw AppException(_extractAuthError(decoded, response.statusCode));
+    } on SocketException {
+      throw const AppException(
+        'Tidak ada koneksi internet untuk validasi login ke Supabase.',
+        isNetworkError: true,
+      );
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  /// Registrasi akun baru ke Supabase Auth (`/auth/v1/signup`).
+  Future<SupabaseAuthSession> signUpWithPassword({
+    required String email,
+    required String password,
+    required String fullName,
+  }) async {
+    if (!isConfigured) {
+      throw const AppException('Konfigurasi Supabase (.env) belum aktif.');
+    }
+
+    final uri = Uri.parse('${config.url}/auth/v1/signup');
+    final client = HttpClient();
+    client.connectionTimeout = const Duration(seconds: 8);
+    try {
+      final request = await client.postUrl(uri);
+      request.headers.set('apikey', config.anonKey);
+      request.headers.set('Accept', 'application/json');
+      request.headers.contentType = ContentType.json;
+      request.write(jsonEncode({
+        'email': email.trim(),
+        'password': password,
+        'data': {'full_name': fullName.trim()},
+      }));
+      final response = await request.close();
+      final body = await response.transform(utf8.decoder).join();
+      final decoded = jsonDecode(body);
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        if (decoded is Map<String, dynamic>) {
+          final user = (decoded['user'] as Map?) ?? decoded;
+          final token = decoded['access_token']?.toString();
+          if (token != null && token.isNotEmpty) {
+            setSessionToken(token);
+          }
+          return SupabaseAuthSession(
+            userId: (user['id'] ?? '').toString(),
+            email: (user['email'] ?? email.trim()).toString(),
+            accessToken: token,
+            fullName: fullName.trim(),
+          );
+        }
+      }
+
+      throw AppException(_extractAuthError(decoded, response.statusCode));
+    } on SocketException {
+      throw const AppException(
+        'Tidak ada koneksi internet untuk mendaftar ke Supabase.',
+        isNetworkError: true,
+      );
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  String _extractAuthError(dynamic decoded, int statusCode) {
+    if (decoded is Map) {
+      final raw = (decoded['error_description'] ??
+              decoded['msg'] ??
+              decoded['message'] ??
+              decoded['error'] ??
+              '')
+          .toString();
+      final lower = raw.toLowerCase();
+      if (lower.contains('invalid login credentials')) {
+        return 'Email atau password salah.';
+      }
+      if (lower.contains('email not confirmed')) {
+        return 'Email belum diverifikasi. Cek kotak masuk Anda terlebih dahulu.';
+      }
+      if (lower.contains('user already registered')) {
+        return 'Email sudah terdaftar. Silakan gunakan tab Masuk.';
+      }
+      if (raw.isNotEmpty) return raw;
+    }
+    return 'Autentikasi Supabase gagal (HTTP $statusCode).';
+  }
+
   void _applyHeaders(HttpHeaders headers) {
     headers.set('apikey', config.anonKey);
-    headers.set('Authorization', 'Bearer ${config.anonKey}');
+    headers.set(
+      'Authorization',
+      'Bearer ${_sessionAccessToken ?? config.anonKey}',
+    );
     headers.set('Accept', 'application/json');
   }
 }

@@ -1,3 +1,4 @@
+import '../core/utils/uuid_generator.dart';
 import '../models/activity_log.dart';
 import '../models/app_notification.dart';
 import 'local_cache_store.dart';
@@ -168,15 +169,15 @@ class NotificationRepository {
     final now = DateTime.now();
     return [
       ActivityLog(
-        id: 'log-1',
-        userId: 'local-user',
+        id: '55555555-5555-4555-8555-000000000001',
+        userId: UuidGenerator.defaultLocalUserId,
         actionType: 'briefing',
         summary: 'Membuka Today\'s Briefing & mengecek tugas prioritas.',
         createdAt: now.subtract(const Duration(minutes: 25)),
       ),
       ActivityLog(
-        id: 'log-2',
-        userId: 'local-user',
+        id: '55555555-5555-4555-8555-000000000002',
+        userId: UuidGenerator.defaultLocalUserId,
         actionType: 'preflight',
         summary: 'Memeriksa checklist kesiapan kelas hari ini.',
         createdAt: now.subtract(const Duration(hours: 2)),
@@ -188,8 +189,8 @@ class NotificationRepository {
     final now = DateTime.now();
     return [
       AppNotification(
-        id: 'notif-preflight-1',
-        userId: 'local-user',
+        id: '66666666-6666-4666-8666-000000000001',
+        userId: UuidGenerator.defaultLocalUserId,
         title: 'Persiapan Pre-Flight Kelas',
         message: 'Cek perlengkapan kuliah dan laptop 30 menit sebelum kelas dimulai.',
         interventionType: 'preflight',
@@ -198,8 +199,8 @@ class NotificationRepository {
         createdAt: now,
       ),
       AppNotification(
-        id: 'notif-deadline-1',
-        userId: 'local-user',
+        id: '66666666-6666-4666-8666-000000000002',
+        userId: UuidGenerator.defaultLocalUserId,
         title: 'Pengingat Tugas Mendesak',
         message: 'Ada tugas dengan tenggat hari ini di Action Queue.',
         interventionType: 'deadline',

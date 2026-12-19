@@ -1,7 +1,9 @@
 import 'dart:io';
 
-/// Konfigurasi Supabase dari `--dart-define` atau file `.env` lokal.
-/// Tidak pernah menyimpan hardcode key atau `service_role` key di dalam kode.
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
+/// Konfigurasi Supabase dari `flutter_dotenv` (`.env` di root), `--dart-define`,
+/// atau fallback file `.env` lokal. Tidak pernah menyimpan hardcode key atau `service_role`.
 class SupabaseConfig {
   const SupabaseConfig({
     required this.url,
@@ -20,8 +22,26 @@ class SupabaseConfig {
   static const String _envUrl = String.fromEnvironment('SUPABASE_URL');
   static const String _envAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 
-  /// Memuat konfigurasi dari dart-define terlebih dahulu, lalu fallback ke file `.env`.
+  /// Memuat file `.env` melalui `flutter_dotenv` saat aplikasi dimulai.
+  static Future<void> init({String fileName = '.env'}) async {
+    try {
+      await dotenv.load(fileName: fileName);
+    } catch (_) {
+      // Tetap lanjut dalam mode cache lokal bila .env tidak tersedia.
+    }
+  }
+
+  /// Memuat konfigurasi dari `dotenv` (bila sudah diinisialisasi),
+  /// lalu `--dart-define`, lalu fallback membaca file `.env` lokal.
   static SupabaseConfig load({String envFilePath = '.env'}) {
+    if (dotenv.isInitialized) {
+      final url = dotenv.maybeGet('SUPABASE_URL')?.trim() ?? '';
+      final anonKey = dotenv.maybeGet('SUPABASE_ANON_KEY')?.trim() ?? '';
+      if (url.isNotEmpty && anonKey.isNotEmpty) {
+        return SupabaseConfig(url: url, anonKey: anonKey);
+      }
+    }
+
     if (_envUrl.isNotEmpty && _envAnonKey.isNotEmpty) {
       return const SupabaseConfig(url: _envUrl, anonKey: _envAnonKey);
     }

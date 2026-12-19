@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/utils/uuid_generator.dart';
 import '../models/preflight_item.dart';
 import '../repositories/preflight_repository.dart';
 
@@ -100,8 +101,8 @@ class PreflightProvider extends ChangeNotifier {
     try {
       final now = DateTime.now();
       final item = PreflightItem(
-        id: 'pf-${now.microsecondsSinceEpoch}',
-        userId: 'local-user',
+        id: UuidGenerator.v4(),
+        userId: UuidGenerator.currentUserId(),
         category: _selectedCategory,
         itemName: trimmed,
         isChecked: false,

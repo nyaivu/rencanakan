@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/rules/context_mode_rules.dart';
 import '../core/rules/task_priority_rules.dart';
+import '../core/utils/uuid_generator.dart';
 import '../models/study_task.dart';
 import '../models/task_step.dart';
 import '../repositories/task_repository.dart';
@@ -120,7 +121,7 @@ class TaskProvider extends ChangeNotifier {
     String description = '',
     required DateTime deadline,
     int weight = 3,
-    String userId = 'local-user',
+    String? userId,
     String? localAttachmentPath,
     String? attachmentUrl,
   }) async {
@@ -138,8 +139,8 @@ class TaskProvider extends ChangeNotifier {
     try {
       final now = DateTime.now();
       final newTask = StudyTask(
-        id: 'task-${now.microsecondsSinceEpoch}',
-        userId: userId,
+        id: UuidGenerator.v4(),
+        userId: userId ?? UuidGenerator.currentUserId(),
         title: trimmedTitle,
         courseName: courseName.trim(),
         description: description.trim(),

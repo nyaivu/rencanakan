@@ -1,3 +1,4 @@
+import '../core/utils/uuid_generator.dart';
 import '../models/preflight_item.dart';
 import 'local_cache_store.dart';
 import 'supabase_rest_client.dart';
@@ -108,8 +109,8 @@ class PreflightRepository {
     final now = DateTime.now();
     return [
       PreflightItem(
-        id: 'pf-1',
-        userId: 'local-user',
+        id: '44444444-4444-4444-8444-000000000001',
+        userId: UuidGenerator.defaultLocalUserId,
         category: 'kelas',
         itemName: 'Laptop & charger',
         isChecked: true,
@@ -117,8 +118,8 @@ class PreflightRepository {
         updatedAt: now,
       ),
       PreflightItem(
-        id: 'pf-2',
-        userId: 'local-user',
+        id: '44444444-4444-4444-8444-000000000002',
+        userId: UuidGenerator.defaultLocalUserId,
         category: 'kelas',
         itemName: 'Buku catatan & alat tulis',
         isChecked: false,
@@ -126,8 +127,8 @@ class PreflightRepository {
         updatedAt: now,
       ),
       PreflightItem(
-        id: 'pf-3',
-        userId: 'local-user',
+        id: '44444444-4444-4444-8444-000000000003',
+        userId: UuidGenerator.defaultLocalUserId,
         category: 'praktikum',
         itemName: 'Modul praktikum / flashdisk',
         isChecked: false,
@@ -135,8 +136,8 @@ class PreflightRepository {
         updatedAt: now,
       ),
       PreflightItem(
-        id: 'pf-4',
-        userId: 'local-user',
+        id: '44444444-4444-4444-8444-000000000004',
+        userId: UuidGenerator.defaultLocalUserId,
         category: 'praktikum',
         itemName: 'Jas lab / kartu praktikum',
         isChecked: false,
@@ -144,8 +145,8 @@ class PreflightRepository {
         updatedAt: now,
       ),
       PreflightItem(
-        id: 'pf-5',
-        userId: 'local-user',
+        id: '44444444-4444-4444-8444-000000000005',
+        userId: UuidGenerator.defaultLocalUserId,
         category: 'ujian',
         itemName: 'Kartu Tanda Mahasiswa (KTM) & Kartu Ujian',
         isChecked: false,
@@ -153,8 +154,8 @@ class PreflightRepository {
         updatedAt: now,
       ),
       PreflightItem(
-        id: 'pf-6',
-        userId: 'local-user',
+        id: '44444444-4444-4444-8444-000000000006',
+        userId: UuidGenerator.defaultLocalUserId,
         category: 'ujian',
         itemName: 'Kalkulator / alat tulis cadangan',
         isChecked: false,

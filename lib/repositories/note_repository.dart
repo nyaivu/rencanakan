@@ -16,6 +16,10 @@ class NoteRepository {
 
   static const String _notesCacheKey = 'quick_notes_cache';
 
+  String? _lastSyncWarning;
+  String? get lastSyncWarning => _lastSyncWarning;
+  bool get isCloudConfigured => _remoteClient.isConfigured;
+
   /// Mengambil seluruh catatan dari cache lokal dan menyinkronkan dengan Supabase bila aktif.
   Future<List<QuickNote>> getAllNotes({bool preferRemote = true}) async {
     final cachedRaw = await _cacheStore.readList(_notesCacheKey);
@@ -51,11 +55,12 @@ class NoteRepository {
     var saved = note;
 
     if (_remoteClient.isConfigured) {
+      _lastSyncWarning = null;
       saved = await _uploadAttachmentIfNeeded(saved);
       try {
         await _remoteClient.upsertRow('quick_notes', saved.toJson());
-      } catch (_) {
-        // Draft tetap aman di cache lokal.
+      } catch (e) {
+        _lastSyncWarning = e.toString();
       }
     }
 
@@ -102,13 +107,20 @@ class NoteRepository {
       return note;
     }
     try {
+      final lower = path.toLowerCase();
+      final ext = lower.endsWith('.png')
+          ? 'png'
+          : lower.endsWith('.webp')
+              ? 'webp'
+              : 'jpg';
       final url = await _remoteClient.uploadFile(
         bucket: 'attachments',
-        objectPath: 'quick_notes/${note.id}.jpg',
+        objectPath: 'quick_notes/${note.id}.$ext',
         localFilePath: path,
       );
       return note.copyWith(imageUrl: url);
-    } catch (_) {
+    } catch (e) {
+      _lastSyncWarning = e.toString();
       return note;
     }
   }

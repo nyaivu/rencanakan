@@ -83,6 +83,7 @@ CREATE TABLE IF NOT EXISTS quick_notes (
   image_url TEXT,
   suggested_type TEXT NOT NULL DEFAULT 'note' CHECK (suggested_type IN ('task', 'schedule', 'note')),
   is_processed BOOLEAN NOT NULL DEFAULT FALSE,
+  is_converted BOOLEAN NOT NULL DEFAULT FALSE,
   converted_task_id UUID REFERENCES tasks(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -129,3 +130,60 @@ CREATE TABLE IF NOT EXISTS notifications (
 );
 
 CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON notifications (user_id, is_read, scheduled_at DESC);
+
+-- 9. Row Level Security (RLS) per pengguna
+ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tasks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE task_steps ENABLE ROW LEVEL SECURITY;
+ALTER TABLE schedules ENABLE ROW LEVEL SECURITY;
+ALTER TABLE quick_notes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE preflight_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE activity_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "profiles_owner_all" ON profiles
+  FOR ALL USING (auth.uid() = id) WITH CHECK (auth.uid() = id);
+
+CREATE POLICY "tasks_owner_all" ON tasks
+  FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "task_steps_owner_all" ON task_steps
+  FOR ALL USING (
+    EXISTS (SELECT 1 FROM tasks WHERE tasks.id = task_steps.task_id AND tasks.user_id = auth.uid())
+  )
+  WITH CHECK (
+    EXISTS (SELECT 1 FROM tasks WHERE tasks.id = task_steps.task_id AND tasks.user_id = auth.uid())
+  );
+
+CREATE POLICY "schedules_owner_all" ON schedules
+  FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "quick_notes_owner_all" ON quick_notes
+  FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "preflight_items_owner_all" ON preflight_items
+  FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "activity_logs_owner_all" ON activity_logs
+  FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "notifications_owner_all" ON notifications
+  FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+-- 10. Storage Bucket untuk lampiran foto (Quick Capture & Detail Tugas)
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('attachments', 'attachments', TRUE)
+ON CONFLICT (id) DO NOTHING;
+
+CREATE POLICY "attachments_public_insert" ON storage.objects
+  FOR INSERT TO anon, authenticated
+  WITH CHECK (bucket_id = 'attachments');
+
+CREATE POLICY "attachments_public_update" ON storage.objects
+  FOR UPDATE TO anon, authenticated
+  USING (bucket_id = 'attachments')
+  WITH CHECK (bucket_id = 'attachments');
+
+CREATE POLICY "attachments_public_read" ON storage.objects
+  FOR SELECT TO public
+  USING (bucket_id = 'attachments');

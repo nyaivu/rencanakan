@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/rules/inbox_classifier.dart';
+import '../core/utils/uuid_generator.dart';
 import '../models/quick_note.dart';
 import '../repositories/note_repository.dart';
 
@@ -18,6 +19,8 @@ class NoteProvider extends ChangeNotifier {
   List<QuickNote> get notes => _notes;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+  String? get lastSyncWarning => _repository.lastSyncWarning;
+  bool get isCloudConfigured => _repository.isCloudConfigured;
 
   /// Memuat seluruh catatan dari penyimpanan lokal.
   Future<void> loadNotes() async {
@@ -53,7 +56,8 @@ class NoteProvider extends ChangeNotifier {
 
     try {
       final note = QuickNote(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        id: UuidGenerator.v4(),
+        userId: UuidGenerator.currentUserId(),
         content: trimmed.isEmpty ? 'Lampiran foto papan tulis' : trimmed,
         createdAt: DateTime.now(),
         imagePath: imagePath,

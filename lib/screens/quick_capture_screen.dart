@@ -65,10 +65,14 @@ class _QuickCaptureScreenState extends State<QuickCaptureScreen> {
     if (ok) {
       _noteController.clear();
       setState(() => _selectedImagePath = null);
+      final warning = noteProvider.lastSyncWarning;
+      final message = warning != null
+          ? 'Draft tersimpan lokal (sync cloud gagal: $warning)'
+          : noteProvider.isCloudConfigured
+              ? 'Draft & lampiran tersimpan ke lokal dan cloud.'
+              : 'Draft tersimpan lokal (mode offline / .env belum aktif).';
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Draft tersimpan lokal (siap diolah di Inbox).'),
-        ),
+        SnackBar(content: Text(message)),
       );
     }
   }

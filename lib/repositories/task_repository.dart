@@ -1,3 +1,4 @@
+import '../core/utils/uuid_generator.dart';
 import '../models/study_task.dart';
 import '../models/task_step.dart';
 import 'local_cache_store.dart';
@@ -148,7 +149,7 @@ class TaskRepository {
         : existing.map((e) => e.sortOrder).reduce((a, b) => a > b ? a : b) + 1;
 
     final step = TaskStep(
-      id: 'step-${DateTime.now().microsecondsSinceEpoch}',
+      id: UuidGenerator.v4(),
       taskId: taskId,
       title: title.trim(),
       isCompleted: false,
@@ -270,8 +271,8 @@ class TaskRepository {
     final now = DateTime.now();
     return [
       StudyTask(
-        id: 'task-1',
-        userId: 'local-user',
+        id: '11111111-1111-4111-8111-000000000001',
+        userId: UuidGenerator.defaultLocalUserId,
         title: 'Kumpulkan Laporan Praktikum Mobile',
         courseName: 'Pemrograman Mobile',
         description: 'Pastikan screenshot hasil build dan ringkasan arsitektur sudah dilampirkan.',
@@ -283,8 +284,8 @@ class TaskRepository {
         updatedAt: now,
       ),
       StudyTask(
-        id: 'task-2',
-        userId: 'local-user',
+        id: '11111111-1111-4111-8111-000000000002',
+        userId: UuidGenerator.defaultLocalUserId,
         title: 'Latihan Soal Kuis Basis Data',
         courseName: 'Sistem Basis Data',
         description: 'Fokus pada normalisasi 3NF dan optimasi query join.',
@@ -296,8 +297,8 @@ class TaskRepository {
         updatedAt: now,
       ),
       StudyTask(
-        id: 'task-3',
-        userId: 'local-user',
+        id: '11111111-1111-4111-8111-000000000003',
+        userId: UuidGenerator.defaultLocalUserId,
         title: 'Ringkas Slide Rekayasa Perangkat Lunak',
         courseName: 'RPL',
         description: 'Buat poin utama diagram sequence dan use case.',
@@ -315,24 +316,24 @@ class TaskRepository {
     final now = DateTime.now();
     return [
       TaskStep(
-        id: 'step-1',
-        taskId: 'task-1',
+        id: '22222222-2222-4222-8222-000000000001',
+        taskId: '11111111-1111-4111-8111-000000000001',
         title: 'Cek format penamaan file PDF',
         isCompleted: true,
         sortOrder: 1,
         createdAt: now,
       ),
       TaskStep(
-        id: 'step-2',
-        taskId: 'task-1',
+        id: '22222222-2222-4222-8222-000000000002',
+        taskId: '11111111-1111-4111-8111-000000000001',
         title: 'Lampirkan screenshot layar utama',
         isCompleted: false,
         sortOrder: 2,
         createdAt: now,
       ),
       TaskStep(
-        id: 'step-3',
-        taskId: 'task-2',
+        id: '22222222-2222-4222-8222-000000000003',
+        taskId: '11111111-1111-4111-8111-000000000002',
         title: 'Kerjakan 5 soal latihan SQL Join',
         isCompleted: false,
         sortOrder: 1,
