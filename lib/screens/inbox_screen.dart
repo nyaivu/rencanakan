@@ -95,8 +95,10 @@ class _InboxScreenState extends State<InboxScreen> {
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final note = notes[index];
-                      final hasImage = note.imagePath != null &&
-                          note.imagePath!.isNotEmpty;
+                      final hasImage = AttachmentPreview.hasAttachment(
+                        path: note.imagePath,
+                        imageUrl: note.imageUrl,
+                      );
                       return Card(
                         child: Padding(
                           padding: const EdgeInsets.all(14),
@@ -128,37 +130,51 @@ class _InboxScreenState extends State<InboxScreen> {
                               Text(note.content),
                               if (hasImage) ...[
                                 const SizedBox(height: 10),
-                                Row(
-                                  children: [
-                                    AttachmentPreview(
-                                      path: note.imagePath!,
-                                      size: 52,
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          const Text(
-                                            'Lampiran foto',
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.w500,
-                                              fontSize: 13,
-                                            ),
-                                          ),
-                                          Text(
-                                            note.imageUrl != null &&
-                                                    note.imageUrl!
-                                                        .startsWith('http')
-                                                ? 'Tersinkron ke cloud'
-                                                : 'Tersimpan lokal',
-                                            style: theme.textTheme.bodySmall,
-                                          ),
-                                        ],
+                                InkWell(
+                                  borderRadius: BorderRadius.circular(8),
+                                  onTap: () => AttachmentViewerDialog.show(
+                                    context,
+                                    localPath: note.imagePath,
+                                    imageUrl: note.imageUrl,
+                                    title: 'Foto Quick Capture',
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      AttachmentPreview(
+                                        path: note.imagePath,
+                                        imageUrl: note.imageUrl,
+                                        size: 52,
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            const Text(
+                                              'Lampiran foto',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w500,
+                                                fontSize: 13,
+                                              ),
+                                            ),
+                                            Text(
+                                              note.imageUrl != null &&
+                                                      note.imageUrl!
+                                                          .startsWith('http')
+                                                  ? 'Tersinkron ke cloud • Ketuk untuk lihat'
+                                                  : 'Tersimpan lokal • Ketuk untuk lihat',
+                                              style: theme.textTheme.bodySmall,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const Icon(
+                                        Icons.open_in_full_rounded,
+                                        size: 18,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ],
                               if (!note.isConverted) ...[

@@ -1,9 +1,11 @@
+import '../core/utils/uuid_generator.dart';
+
 /// Model catatan cepat dari Quick Capture sebelum/sesudah diolah di Inbox
 /// yang selaras dengan tabel `quick_notes` di Supabase.
 class QuickNote {
   const QuickNote({
     required this.id,
-    this.userId = 'local-user',
+    this.userId = UuidGenerator.defaultLocalUserId,
     required this.content,
     required this.createdAt,
     this.imagePath,
@@ -28,9 +30,12 @@ class QuickNote {
   final String? convertedTaskId;
 
   factory QuickNote.fromJson(Map<String, dynamic> json) {
+    final rawUserId = (json['user_id'] ?? '').toString();
     return QuickNote(
       id: (json['id'] ?? '').toString(),
-      userId: (json['user_id'] ?? 'local-user').toString(),
+      userId: (rawUserId.isEmpty || rawUserId == 'local-user')
+          ? UuidGenerator.defaultLocalUserId
+          : rawUserId,
       content: (json['raw_text'] ?? json['content'] ?? '').toString(),
       createdAt: DateTime.tryParse((json['created_at'] ?? '').toString()) ??
           DateTime.now(),
@@ -57,7 +62,10 @@ class QuickNote {
       'suggested_type': category,
       'is_processed': !isDraft,
       'is_converted': isConverted,
-      'converted_task_id': convertedTaskId,
+      'converted_task_id':
+          (convertedTaskId != null && convertedTaskId!.isNotEmpty)
+              ? convertedTaskId
+              : null,
       'created_at': createdAt.toIso8601String(),
       'updated_at': DateTime.now().toIso8601String(),
     };

@@ -44,12 +44,17 @@ class SupabaseRestClient {
   Future<List<Map<String, dynamic>>> fetchTable(
     String table, {
     String? orderBy,
+    String? queryFilter,
   }) async {
     if (!isConfigured) {
       throw const AppException('Konfigurasi Supabase (.env) belum aktif.');
     }
 
-    final query = orderBy == null ? '' : '?order=$orderBy';
+    final params = <String>[
+      if (queryFilter != null && queryFilter.isNotEmpty) queryFilter,
+      if (orderBy != null && orderBy.isNotEmpty) 'order=$orderBy',
+    ];
+    final query = params.isEmpty ? '' : '?${params.join('&')}';
     final uri = Uri.parse('${config.url}/rest/v1/$table$query');
     final client = HttpClient();
     client.connectionTimeout = const Duration(seconds: 6);
@@ -98,10 +103,11 @@ class SupabaseRestClient {
       request.headers.contentType = ContentType.json;
       request.write(jsonEncode(row));
       final response = await request.close();
-      await response.drain<void>();
+      final body = await response.transform(utf8.decoder).join();
       if (response.statusCode < 200 || response.statusCode >= 300) {
+        final detail = _extractPostgrestError(body);
         throw AppException(
-          'Gagal mengirim data ke $table (HTTP ${response.statusCode}).',
+          'Gagal mengirim data ke $table (HTTP ${response.statusCode})${detail.isNotEmpty ? ': $detail' : '.'}',
           isNetworkError: true,
         );
       }
@@ -213,6 +219,7 @@ class SupabaseRestClient {
     try {
       final request = await client.postUrl(uri);
       request.headers.set('apikey', config.anonKey);
+      request.headers.set('Authorization', 'Bearer ${config.anonKey}');
       request.headers.set('Accept', 'application/json');
       request.headers.contentType = ContentType.json;
       request.write(jsonEncode({
@@ -221,16 +228,22 @@ class SupabaseRestClient {
       }));
       final response = await request.close();
       final body = await response.transform(utf8.decoder).join();
-      final decoded = jsonDecode(body);
+      final decoded = _tryDecodeJson(body);
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         if (decoded is Map<String, dynamic>) {
           final user = decoded['user'] as Map?;
           final meta = user?['user_metadata'] as Map?;
           final token = decoded['access_token']?.toString();
+          final userId = (user?['id'] ?? '').toString();
+          if (token == null || token.isEmpty || userId.isEmpty) {
+            throw const AppException(
+              'Respons login Supabase tidak lengkap. Coba lagi.',
+            );
+          }
           setSessionToken(token);
           return SupabaseAuthSession(
-            userId: (user?['id'] ?? '').toString(),
+            userId: userId,
             email: (user?['email'] ?? email.trim()).toString(),
             accessToken: token,
             fullName: meta?['full_name']?.toString(),
@@ -265,6 +278,7 @@ class SupabaseRestClient {
     try {
       final request = await client.postUrl(uri);
       request.headers.set('apikey', config.anonKey);
+      request.headers.set('Authorization', 'Bearer ${config.anonKey}');
       request.headers.set('Accept', 'application/json');
       request.headers.contentType = ContentType.json;
       request.write(jsonEncode({
@@ -274,17 +288,26 @@ class SupabaseRestClient {
       }));
       final response = await request.close();
       final body = await response.transform(utf8.decoder).join();
-      final decoded = jsonDecode(body);
+      final decoded = _tryDecodeJson(body);
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         if (decoded is Map<String, dynamic>) {
           final user = (decoded['user'] as Map?) ?? decoded;
           final token = decoded['access_token']?.toString();
+          final userId = (user['id'] ?? '').toString();
+          // Supabase mengembalikan identities kosong tanpa error bila email sudah terdaftar
+          // saat email confirmation aktif.
+          final identities = user['identities'];
+          if (identities is List && identities.isEmpty) {
+            throw const AppException(
+              'Email sudah terdaftar. Silakan gunakan tab Masuk.',
+            );
+          }
           if (token != null && token.isNotEmpty) {
             setSessionToken(token);
           }
           return SupabaseAuthSession(
-            userId: (user['id'] ?? '').toString(),
+            userId: userId,
             email: (user['email'] ?? email.trim()).toString(),
             accessToken: token,
             fullName: fullName.trim(),
@@ -301,6 +324,26 @@ class SupabaseRestClient {
     } finally {
       client.close(force: true);
     }
+  }
+
+  dynamic _tryDecodeJson(String body) {
+    if (body.trim().isEmpty) return null;
+    try {
+      return jsonDecode(body);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _extractPostgrestError(String body) {
+    final decoded = _tryDecodeJson(body);
+    if (decoded is Map) {
+      final msg = (decoded['message'] ?? decoded['error'] ?? decoded['hint'] ?? '')
+          .toString()
+          .trim();
+      if (msg.isNotEmpty) return msg;
+    }
+    return '';
   }
 
   String _extractAuthError(dynamic decoded, int statusCode) {

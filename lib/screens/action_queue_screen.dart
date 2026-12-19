@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/routes/app_routes.dart';
+import '../core/utils/attachment_preview.dart';
 import '../models/study_task.dart';
 import '../providers/context_mode_provider.dart';
 import '../providers/task_provider.dart';
@@ -483,6 +484,7 @@ class _TaskQueueCard extends StatelessWidget {
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
+                runSpacing: 6,
                 children: [
                   Chip(
                     label: Text('Bobot ${task.weight}/5'),
@@ -496,6 +498,25 @@ class _TaskQueueCard extends StatelessWidget {
                     ),
                     visualDensity: VisualDensity.compact,
                   ),
+                  if (AttachmentPreview.hasAttachment(
+                    path: task.localAttachmentPath,
+                    imageUrl: task.attachmentUrl,
+                  ))
+                    ActionChip(
+                      avatar: AttachmentPreview(
+                        path: task.localAttachmentPath,
+                        imageUrl: task.attachmentUrl,
+                        size: 20,
+                      ),
+                      label: const Text('Lihat Foto'),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => AttachmentViewerDialog.show(
+                        context,
+                        localPath: task.localAttachmentPath,
+                        imageUrl: task.attachmentUrl,
+                        title: task.title,
+                      ),
+                    ),
                 ],
               ),
             ],

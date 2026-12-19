@@ -91,6 +91,10 @@ CREATE TABLE IF NOT EXISTS quick_notes (
 
 CREATE INDEX IF NOT EXISTS idx_quick_notes_user_processed ON quick_notes (user_id, is_processed, created_at DESC);
 
+-- Pastikan kolom baru tetap ditambahkan jika tabel quick_notes sudah dibuat sebelumnya
+ALTER TABLE quick_notes
+  ADD COLUMN IF NOT EXISTS is_converted BOOLEAN NOT NULL DEFAULT FALSE;
+
 -- 6. Checklist Kesiapan Pra-Berangkat (Asisten Persiapan / Pre-Flight)
 CREATE TABLE IF NOT EXISTS preflight_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

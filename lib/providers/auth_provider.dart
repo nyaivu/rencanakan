@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/errors/app_exception.dart';
 import '../core/utils/uuid_generator.dart';
 import '../models/user_profile.dart';
 import '../repositories/auth_repository.dart';
@@ -13,6 +14,7 @@ class AuthProvider extends ChangeNotifier {
 
   bool _isLoading = false;
   String? _errorMessage;
+  String? _infoMessage;
   bool _hasSeenOnboarding = false;
   bool _hasActiveSession = false;
   String _timeContextLabel = '';
@@ -20,10 +22,18 @@ class AuthProvider extends ChangeNotifier {
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+  String? get infoMessage => _infoMessage;
   bool get hasSeenOnboarding => _hasSeenOnboarding;
   bool get hasActiveSession => _hasActiveSession;
   String get timeContextLabel => _timeContextLabel;
   UserProfile? get currentProfile => _currentProfile;
+
+  void clearMessages() {
+    if (_errorMessage == null && _infoMessage == null) return;
+    _errorMessage = null;
+    _infoMessage = null;
+    notifyListeners();
+  }
 
   /// Menentukan label konteks waktu lokal berdasarkan jam perangkat.
   String resolveLocalTimeContext(DateTime now) {
@@ -85,6 +95,7 @@ class AuthProvider extends ChangeNotifier {
   }) async {
     _isLoading = true;
     _errorMessage = null;
+    _infoMessage = null;
     notifyListeners();
 
     try {
@@ -95,7 +106,7 @@ class AuthProvider extends ChangeNotifier {
       _hasActiveSession = true;
       return true;
     } catch (e) {
-      _errorMessage = 'Gagal masuk: $e';
+      _errorMessage = e is AppException ? e.message : 'Gagal masuk: $e';
       return false;
     } finally {
       _isLoading = false;
@@ -113,6 +124,7 @@ class AuthProvider extends ChangeNotifier {
   }) async {
     _isLoading = true;
     _errorMessage = null;
+    _infoMessage = null;
     notifyListeners();
 
     try {
@@ -123,10 +135,15 @@ class AuthProvider extends ChangeNotifier {
         assistantVerbosity: assistantVerbosity,
         assistantTone: assistantTone,
       );
-      _hasActiveSession = true;
+      _hasActiveSession = await _repository.hasActiveSession();
+      if (!_hasActiveSession) {
+        _infoMessage =
+            'Pendaftaran berhasil. Silakan cek email untuk verifikasi lalu masuk.';
+        return false;
+      }
       return true;
     } catch (e) {
-      _errorMessage = 'Gagal mendaftar: $e';
+      _errorMessage = e is AppException ? e.message : 'Gagal mendaftar: $e';
       return false;
     } finally {
       _isLoading = false;

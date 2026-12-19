@@ -90,25 +90,34 @@ class AuthRepository {
         email: email,
         password: password,
       );
+      final remoteProfile = await _fetchProfileRemote(session.userId);
       final existing = await getCurrentProfile();
-      final profile = (existing != null && existing.id == session.userId)
-          ? existing.copyWith(email: session.email)
-          : UserProfile(
-              id: session.userId.isNotEmpty
-                  ? session.userId
-                  : UuidGenerator.defaultLocalUserId,
-              name: (session.fullName != null && session.fullName!.isNotEmpty)
-                  ? session.fullName!
-                  : session.email.split('@').first,
-              email: session.email,
-            );
+
+      final UserProfile profile;
+      if (remoteProfile != null) {
+        profile = remoteProfile;
+      } else if (existing != null && existing.id == session.userId) {
+        profile = existing.copyWith(email: session.email);
+      } else {
+        profile = UserProfile(
+          id: session.userId.isNotEmpty
+              ? session.userId
+              : UuidGenerator.defaultLocalUserId,
+          name: (session.fullName != null && session.fullName!.isNotEmpty)
+              ? session.fullName!
+              : session.email.split('@').first,
+          email: session.email,
+        );
+      }
 
       await _persistSessionAndProfile(
         profile,
         activeSession: true,
         accessToken: session.accessToken,
       );
-      await _syncProfileRemote(profile);
+      if (remoteProfile == null) {
+        await _syncProfileRemote(profile);
+      }
       return profile;
     }
 
@@ -142,12 +151,6 @@ class AuthRepository {
         fullName: name,
       );
 
-      if (session.accessToken == null || session.accessToken!.isEmpty) {
-        throw const AppException(
-          'Pendaftaran berhasil. Silakan cek email untuk verifikasi lalu masuk.',
-        );
-      }
-
       final profile = UserProfile(
         id: session.userId.isNotEmpty
             ? session.userId
@@ -157,12 +160,17 @@ class AuthRepository {
         assistantVerbosity: assistantVerbosity,
         assistantTone: assistantTone,
       );
+
+      final hasToken =
+          session.accessToken != null && session.accessToken!.isNotEmpty;
       await _persistSessionAndProfile(
         profile,
-        activeSession: true,
+        activeSession: hasToken,
         accessToken: session.accessToken,
       );
-      await _syncProfileRemote(profile);
+      if (hasToken) {
+        await _syncProfileRemote(profile);
+      }
       return profile;
     }
 
@@ -206,6 +214,20 @@ class AuthRepository {
       state['access_token'] = accessToken;
     }
     await _writeState(state);
+  }
+
+  Future<UserProfile?> _fetchProfileRemote(String userId) async {
+    if (!_remoteClient.isConfigured || userId.isEmpty) return null;
+    try {
+      final rows = await _remoteClient.fetchTable(
+        'profiles',
+        queryFilter: 'id=eq.$userId',
+      );
+      if (rows.isNotEmpty) {
+        return UserProfile.fromJson(rows.first);
+      }
+    } catch (_) {}
+    return null;
   }
 
   Future<void> _syncProfileRemote(UserProfile profile) async {

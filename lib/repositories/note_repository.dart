@@ -1,3 +1,4 @@
+import '../core/utils/uuid_generator.dart';
 import '../models/quick_note.dart';
 import 'local_cache_store.dart';
 import 'supabase_rest_client.dart';
@@ -52,7 +53,7 @@ class NoteRepository {
   /// Menyimpan catatan baru sebagai draft lokal dan mencoba sinkronisasi ke Supabase.
   Future<QuickNote> saveDraft(QuickNote note) async {
     final notes = await getAllNotes(preferRemote: false);
-    var saved = note;
+    var saved = _normalizeUserId(note);
 
     if (_remoteClient.isConfigured) {
       _lastSyncWarning = null;
@@ -72,7 +73,7 @@ class NoteRepository {
   /// Memperbarui catatan yang sudah ada di cache lokal dan Supabase.
   Future<void> updateNote(QuickNote updated) async {
     final notes = await getAllNotes(preferRemote: false);
-    var target = updated;
+    var target = _normalizeUserId(updated);
 
     if (_remoteClient.isConfigured) {
       target = await _uploadAttachmentIfNeeded(target);
@@ -83,6 +84,15 @@ class NoteRepository {
 
     final next = notes.map((n) => n.id == target.id ? target : n).toList();
     await _saveCache(next);
+  }
+
+  QuickNote _normalizeUserId(QuickNote note) {
+    final current = UuidGenerator.currentUserId();
+    if (note.userId == UuidGenerator.defaultLocalUserId &&
+        current != UuidGenerator.defaultLocalUserId) {
+      return note.copyWith(userId: current);
+    }
+    return note;
   }
 
   /// Menghapus catatan berdasarkan ID dari cache lokal dan Supabase.

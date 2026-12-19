@@ -335,28 +335,58 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
               ),
             ],
           ),
-          if (task.localAttachmentPath != null) ...[
+          if (AttachmentPreview.hasAttachment(
+            path: task.localAttachmentPath,
+            imageUrl: task.attachmentUrl,
+          )) ...[
             const SizedBox(height: 10),
             Card(
               child: ListTile(
-                leading: AttachmentPreview(path: task.localAttachmentPath!),
+                onTap: () => AttachmentViewerDialog.show(
+                  context,
+                  localPath: task.localAttachmentPath,
+                  imageUrl: task.attachmentUrl,
+                  title: task.title,
+                ),
+                leading: AttachmentPreview(
+                  path: task.localAttachmentPath,
+                  imageUrl: task.attachmentUrl,
+                ),
                 title: const Text('Foto terlampir'),
                 subtitle: Text(
-                  task.localAttachmentPath!,
+                  task.attachmentUrl != null &&
+                          task.attachmentUrl!.startsWith('http')
+                      ? 'Ketuk untuk melihat foto (tersinkron cloud)'
+                      : 'Ketuk untuk melihat foto (tersimpan lokal)',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                trailing: IconButton(
-                  tooltip: 'Hapus lampiran',
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () {
-                    taskProvider.updateTask(
-                      task.copyWith(
-                        clearLocalAttachmentPath: true,
-                        clearAttachmentUrl: true,
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'Lihat foto',
+                      icon: const Icon(Icons.open_in_full_rounded),
+                      onPressed: () => AttachmentViewerDialog.show(
+                        context,
+                        localPath: task.localAttachmentPath,
+                        imageUrl: task.attachmentUrl,
+                        title: task.title,
                       ),
-                    );
-                  },
+                    ),
+                    IconButton(
+                      tooltip: 'Hapus lampiran',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () {
+                        taskProvider.updateTask(
+                          task.copyWith(
+                            clearLocalAttachmentPath: true,
+                            clearAttachmentUrl: true,
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ),
             ),

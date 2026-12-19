@@ -75,6 +75,8 @@ class _LoginSetupScreenState extends State<LoginSetupScreen> {
     if (!mounted) return;
     if (success) {
       Navigator.of(context).pushReplacementNamed(AppRoutes.briefingHome);
+    } else if (_isRegisterMode && auth.infoMessage != null) {
+      setState(() => _isRegisterMode = false);
     }
   }
 
@@ -102,6 +104,8 @@ class _LoginSetupScreenState extends State<LoginSetupScreen> {
                   ],
                   selected: {_isRegisterMode},
                   onSelectionChanged: (selection) {
+                    auth.clearMessages();
+                    _formKey.currentState?.reset();
                     setState(() => _isRegisterMode = selection.first);
                   },
                 ),
@@ -138,6 +142,7 @@ class _LoginSetupScreenState extends State<LoginSetupScreen> {
                   controller: _passwordController,
                   obscureText: _obscurePassword,
                   textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => auth.isLoading ? null : _submit(),
                   decoration: InputDecoration(
                     labelText: 'Password',
                     prefixIcon: const Icon(Icons.lock_outline),
@@ -196,6 +201,13 @@ class _LoginSetupScreenState extends State<LoginSetupScreen> {
                   ),
                 ],
                 const SizedBox(height: 20),
+                if (auth.infoMessage != null) ...[
+                  Text(
+                    auth.infoMessage!,
+                    style: TextStyle(color: theme.colorScheme.primary),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 if (auth.errorMessage != null) ...[
                   Text(
                     auth.errorMessage!,
