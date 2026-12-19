@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../core/rules/task_priority_rules.dart';
+import '../core/utils/attachment_preview.dart';
+import '../core/utils/media_picker_helper.dart';
 import '../models/study_task.dart';
 import '../providers/context_mode_provider.dart';
 import '../providers/task_provider.dart';
@@ -22,6 +25,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   String? _resolvedTaskId;
   bool _loadedSteps = false;
   bool _notesInitialized = false;
+  bool _isPickingPhoto = false;
 
   @override
   void didChangeDependencies() {
@@ -73,22 +77,37 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   Future<void> _attachPhoto(
     TaskProvider provider,
     StudyTask task,
-    String source,
+    ImageSource source,
   ) async {
-    final timestamp = DateTime.now().millisecondsSinceEpoch;
-    final localPath = 'local://$source/task_${task.id}_$timestamp.jpg';
-    final ok = await provider.attachTaskPhoto(task.id, localPath: localPath);
-    if (!mounted) return;
-    if (ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            source == 'camera'
-                ? 'Foto kamera berhasil dilampirkan.'
-                : 'Foto galeri berhasil dilampirkan.',
+    if (_isPickingPhoto) return;
+    setState(() => _isPickingPhoto = true);
+
+    try {
+      final localPath = await MediaPickerHelper.pickImage(source);
+      if (!mounted || localPath == null) return;
+
+      final ok = await provider.attachTaskPhoto(task.id, localPath: localPath);
+      if (!mounted) return;
+      if (ok) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              source == ImageSource.camera
+                  ? 'Foto kamera berhasil dilampirkan.'
+                  : 'Foto galeri berhasil dilampirkan.',
+            ),
           ),
-        ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
       );
+    } finally {
+      if (mounted) {
+        setState(() => _isPickingPhoto = false);
+      }
     }
   }
 
@@ -289,7 +308,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => _attachPhoto(taskProvider, task, 'camera'),
+                  onPressed: _isPickingPhoto
+                      ? null
+                      : () => _attachPhoto(
+                            taskProvider,
+                            task,
+                            ImageSource.camera,
+                          ),
                   icon: const Icon(Icons.camera_alt_outlined),
                   label: const Text('Kamera'),
                 ),
@@ -297,7 +322,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => _attachPhoto(taskProvider, task, 'gallery'),
+                  onPressed: _isPickingPhoto
+                      ? null
+                      : () => _attachPhoto(
+                            taskProvider,
+                            task,
+                            ImageSource.gallery,
+                          ),
                   icon: const Icon(Icons.photo_library_outlined),
                   label: const Text('Galeri'),
                 ),
@@ -308,9 +339,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
             const SizedBox(height: 10),
             Card(
               child: ListTile(
-                leading: const Icon(Icons.image_outlined),
+                leading: AttachmentPreview(path: task.localAttachmentPath!),
                 title: const Text('Foto terlampir'),
-                subtitle: Text(task.localAttachmentPath!),
+                subtitle: Text(
+                  task.localAttachmentPath!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 trailing: IconButton(
                   tooltip: 'Hapus lampiran',
                   icon: const Icon(Icons.close_rounded),

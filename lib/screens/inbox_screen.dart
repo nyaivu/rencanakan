@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/routes/app_routes.dart';
 import '../providers/note_provider.dart';
+import '../providers/task_provider.dart';
 
 /// Layar Inbox untuk mengolah catatan mentah Quick Capture menjadi poin tindakan.
 class InboxScreen extends StatelessWidget {
@@ -103,12 +104,28 @@ class InboxScreen extends StatelessWidget {
                             alignment: Alignment.centerRight,
                             child: OutlinedButton.icon(
                               onPressed: () async {
-                                await noteProvider.convertToActionQueue(note.id);
+                                final taskProvider = TaskScope.of(context);
+                                final created = await taskProvider.createTask(
+                                  title: note.content,
+                                  deadline: DateTime.now().add(
+                                    const Duration(days: 1),
+                                  ),
+                                  localAttachmentPath: note.imagePath,
+                                  attachmentUrl: note.imageUrl,
+                                );
+                                if (!created) return;
+                                final createdId = taskProvider.tasks.isNotEmpty
+                                    ? taskProvider.tasks.first.id
+                                    : null;
+                                await noteProvider.convertToActionQueue(
+                                  note.id,
+                                  convertedTaskId: createdId,
+                                );
                                 if (!context.mounted) return;
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
                                     content: Text(
-                                      'Dikonversi ke Action Queue.',
+                                      'Dikonversi dan dikirim ke Action Queue.',
                                     ),
                                   ),
                                 );

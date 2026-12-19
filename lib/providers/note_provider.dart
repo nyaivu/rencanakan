@@ -93,7 +93,10 @@ class NoteProvider extends ChangeNotifier {
   }
 
   /// Mengonversi catatan Inbox menjadi item siap tindak lanjut (Action Queue).
-  Future<void> convertToActionQueue(String noteId) async {
+  Future<void> convertToActionQueue(
+    String noteId, {
+    String? convertedTaskId,
+  }) async {
     final index = _notes.indexWhere((n) => n.id == noteId);
     if (index == -1) return;
     final target = _notes[index];
@@ -102,9 +105,10 @@ class NoteProvider extends ChangeNotifier {
         category: 'task',
         isDraft: false,
         isConverted: true,
+        convertedTaskId: convertedTaskId,
       ),
     );
-    _notes = await _repository.getAllNotes();
+    _notes = await _repository.getAllNotes(preferRemote: false);
     notifyListeners();
   }
 }

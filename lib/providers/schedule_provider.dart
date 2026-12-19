@@ -34,6 +34,60 @@ class ScheduleProvider extends ChangeNotifier {
     }
   }
 
+  /// Menambahkan jadwal baru dengan validasi judul dan rentang waktu.
+  Future<bool> createSchedule({
+    required String title,
+    String courseName = '',
+    String locationLabel = '',
+    required DateTime startTime,
+    required DateTime endTime,
+    String userId = 'local-user',
+  }) async {
+    final trimmedTitle = title.trim();
+    if (trimmedTitle.isEmpty) {
+      _errorMessage = 'Judul jadwal wajib diisi.';
+      notifyListeners();
+      return false;
+    }
+    if (!endTime.isAfter(startTime)) {
+      _errorMessage = 'Jam selesai harus lebih akhir dari jam mulai.';
+      notifyListeners();
+      return false;
+    }
+
+    _errorMessage = null;
+    try {
+      final now = DateTime.now();
+      final schedule = StudySchedule(
+        id: 'sched-${now.microsecondsSinceEpoch}',
+        userId: userId,
+        title: trimmedTitle,
+        courseName: courseName.trim(),
+        locationLabel: locationLabel.trim(),
+        startTime: startTime,
+        endTime: endTime,
+        dayOfWeek: startTime.weekday,
+        createdAt: now,
+        updatedAt: now,
+      );
+      await _repository.createSchedule(schedule);
+      _schedules = await _repository.getSchedules(preferRemote: false);
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = 'Gagal menambah jadwal: $e';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Menghapus jadwal berdasarkan [id].
+  Future<void> deleteSchedule(String id) async {
+    await _repository.deleteSchedule(id);
+    _schedules = await _repository.getSchedules(preferRemote: false);
+    notifyListeners();
+  }
+
   /// Mengambil jadwal terdekat yang belum berakhir.
   StudySchedule? upcomingSchedule({DateTime? now}) {
     final current = now ?? DateTime.now();

@@ -121,6 +121,8 @@ class TaskProvider extends ChangeNotifier {
     required DateTime deadline,
     int weight = 3,
     String userId = 'local-user',
+    String? localAttachmentPath,
+    String? attachmentUrl,
   }) async {
     final trimmedTitle = title.trim();
     if (trimmedTitle.isEmpty) {
@@ -144,6 +146,8 @@ class TaskProvider extends ChangeNotifier {
         deadline: deadline,
         weight: weight.clamp(1, 5),
         status: 'pending',
+        localAttachmentPath: localAttachmentPath,
+        attachmentUrl: attachmentUrl,
         createdAt: now,
         updatedAt: now,
       );

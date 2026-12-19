@@ -118,6 +118,51 @@ class SupabaseRestClient {
     }
   }
 
+  /// Mengunggah file lokal ke Supabase Storage bucket dan mengembalikan URL publiknya.
+  Future<String> uploadFile({
+    required String bucket,
+    required String objectPath,
+    required String localFilePath,
+    String contentType = 'image/jpeg',
+  }) async {
+    if (!isConfigured) {
+      throw const AppException('Konfigurasi Supabase (.env) belum aktif.');
+    }
+
+    final file = File(localFilePath);
+    if (!await file.exists()) {
+      throw const AppException('File lokal tidak ditemukan untuk diunggah.');
+    }
+
+    final bytes = await file.readAsBytes();
+    final uri = Uri.parse('${config.url}/storage/v1/object/$bucket/$objectPath');
+    final client = HttpClient();
+    client.connectionTimeout = const Duration(seconds: 12);
+    try {
+      final request = await client.postUrl(uri);
+      _applyHeaders(request.headers);
+      request.headers.set('x-upsert', 'true');
+      request.headers.set(HttpHeaders.contentTypeHeader, contentType);
+      request.add(bytes);
+      final response = await request.close();
+      await response.drain<void>();
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        return '${config.url}/storage/v1/object/public/$bucket/$objectPath';
+      }
+      throw AppException(
+        'Gagal unggah file ke Storage (HTTP ${response.statusCode}).',
+        isNetworkError: true,
+      );
+    } on SocketException {
+      throw const AppException(
+        'Offline: lampiran tersimpan lokal dan belum diunggah.',
+        isNetworkError: true,
+      );
+    } finally {
+      client.close(force: true);
+    }
+  }
+
   void _applyHeaders(HttpHeaders headers) {
     headers.set('apikey', config.anonKey);
     headers.set('Authorization', 'Bearer ${config.anonKey}');

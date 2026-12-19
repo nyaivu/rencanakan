@@ -45,6 +45,39 @@ class UserProfile {
     return 'Ringan ($currentTasks/$maxDailyTasks tugas)';
   }
 
+  factory UserProfile.fromJson(Map<String, dynamic> json) {
+    return UserProfile(
+      id: (json['id'] ?? 'local-user').toString(),
+      name: (json['full_name'] ?? json['name'] ?? '').toString(),
+      email: (json['email'] ?? '').toString(),
+      assistantVerbosity:
+          (json['assistant_style'] ?? json['assistant_verbosity'] ?? 'singkat')
+              .toString(),
+      assistantTone:
+          (json['proactive_level'] ?? json['assistant_tone'] ?? 'tenang')
+              .toString(),
+      activeStartHour: (json['active_start_hour'] as num?)?.toInt() ?? 7,
+      activeEndHour: (json['active_end_hour'] as num?)?.toInt() ?? 21,
+      maxDailyTasks:
+          (json['daily_task_limit'] as num?)?.toInt() ??
+              (json['max_daily_tasks'] as num?)?.toInt() ??
+              5,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'email': email,
+      'full_name': name,
+      'assistant_style': assistantVerbosity,
+      'proactive_level': assistantTone,
+      'daily_task_limit': maxDailyTasks,
+      'active_start_hour': activeStartHour,
+      'active_end_hour': activeEndHour,
+    };
+  }
+
   UserProfile copyWith({
     String? id,
     String? name,

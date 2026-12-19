@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
+import '../core/utils/attachment_preview.dart';
+import '../core/utils/media_picker_helper.dart';
 import '../providers/note_provider.dart';
 
 /// Layar Quick Capture untuk mencatat instruksi dosen atau foto papan tulis sebagai draft lokal.
@@ -21,11 +24,26 @@ class _QuickCaptureScreenState extends State<QuickCaptureScreen> {
     super.dispose();
   }
 
-  void _attachFromSource(String source) {
-    final timestamp = DateTime.now().millisecondsSinceEpoch;
-    setState(() {
-      _selectedImagePath = 'local://$source/capture_$timestamp.jpg';
-    });
+  bool _isPickingImage = false;
+
+  Future<void> _attachFromSource(ImageSource source) async {
+    if (_isPickingImage) return;
+    setState(() => _isPickingImage = true);
+
+    try {
+      final path = await MediaPickerHelper.pickImage(source);
+      if (!mounted || path == null) return;
+      setState(() => _selectedImagePath = path);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isPickingImage = false);
+      }
+    }
   }
 
   Future<void> _saveDraft() async {
@@ -98,7 +116,9 @@ class _QuickCaptureScreenState extends State<QuickCaptureScreen> {
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () => _attachFromSource('camera'),
+                        onPressed: _isPickingImage
+                            ? null
+                            : () => _attachFromSource(ImageSource.camera),
                         icon: const Icon(Icons.camera_alt_outlined),
                         label: const Text('Kamera'),
                       ),
@@ -106,7 +126,9 @@ class _QuickCaptureScreenState extends State<QuickCaptureScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () => _attachFromSource('gallery'),
+                        onPressed: _isPickingImage
+                            ? null
+                            : () => _attachFromSource(ImageSource.gallery),
                         icon: const Icon(Icons.photo_library_outlined),
                         label: const Text('Galeri'),
                       ),
@@ -117,7 +139,7 @@ class _QuickCaptureScreenState extends State<QuickCaptureScreen> {
                   const SizedBox(height: 12),
                   Card(
                     child: ListTile(
-                      leading: const Icon(Icons.image_outlined),
+                      leading: AttachmentPreview(path: _selectedImagePath!),
                       title: const Text('Lampiran foto siap disimpan'),
                       subtitle: Text(
                         _selectedImagePath!,

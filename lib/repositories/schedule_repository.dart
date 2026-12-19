@@ -54,6 +54,57 @@ class ScheduleRepository {
     return schedules;
   }
 
+  /// Menambahkan jadwal baru ke cache lokal dan mencoba sinkronisasi ke Supabase.
+  Future<StudySchedule> createSchedule(StudySchedule schedule) async {
+    final schedules = await getSchedules(preferRemote: false);
+    final next = [...schedules, schedule];
+    await _saveCache(next);
+
+    if (_remoteClient.isConfigured) {
+      try {
+        await _remoteClient.upsertRow('schedules', schedule.toJson());
+      } catch (_) {}
+    }
+    return schedule;
+  }
+
+  /// Memperbarui jadwal yang ada di cache lokal dan Supabase.
+  Future<StudySchedule> updateSchedule(StudySchedule schedule) async {
+    final schedules = await getSchedules(preferRemote: false);
+    final updated = schedule.copyWith(updatedAt: DateTime.now());
+    final next = schedules
+        .map((s) => s.id == updated.id ? updated : s)
+        .toList();
+    await _saveCache(next);
+
+    if (_remoteClient.isConfigured) {
+      try {
+        await _remoteClient.upsertRow('schedules', updated.toJson());
+      } catch (_) {}
+    }
+    return updated;
+  }
+
+  /// Menghapus jadwal berdasarkan [id] dari cache lokal dan Supabase.
+  Future<void> deleteSchedule(String id) async {
+    final schedules = await getSchedules(preferRemote: false);
+    final next = schedules.where((s) => s.id != id).toList();
+    await _saveCache(next);
+
+    if (_remoteClient.isConfigured) {
+      try {
+        await _remoteClient.deleteRow('schedules', id);
+      } catch (_) {}
+    }
+  }
+
+  Future<void> _saveCache(List<StudySchedule> schedules) async {
+    await _cacheStore.writeList(
+      _schedulesCacheKey,
+      schedules.map((s) => s.toJson()).toList(),
+    );
+  }
+
   List<StudySchedule> _buildDefaultSchedules() {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);

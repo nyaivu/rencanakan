@@ -64,6 +64,7 @@ class TaskRepository {
     var saved = task.copyWith(syncStatus: 'pending_sync');
 
     if (_remoteClient.isConfigured) {
+      saved = await _uploadTaskAttachmentIfNeeded(saved);
       try {
         await _remoteClient.upsertRow('tasks', saved.copyWith(syncStatus: 'synced').toJson());
         saved = saved.copyWith(syncStatus: 'synced');
@@ -86,6 +87,7 @@ class TaskRepository {
     );
 
     if (_remoteClient.isConfigured) {
+      updated = await _uploadTaskAttachmentIfNeeded(updated);
       try {
         await _remoteClient.upsertRow(
           'tasks',
@@ -223,6 +225,26 @@ class TaskRepository {
 
     await _saveTasksCache(updated);
     return syncedCount;
+  }
+
+  Future<StudyTask> _uploadTaskAttachmentIfNeeded(StudyTask task) async {
+    final path = task.localAttachmentPath;
+    if (path == null || path.isEmpty || path.startsWith('local://')) {
+      return task;
+    }
+    if (task.attachmentUrl != null && task.attachmentUrl!.startsWith('http')) {
+      return task;
+    }
+    try {
+      final url = await _remoteClient.uploadFile(
+        bucket: 'attachments',
+        objectPath: 'tasks/${task.id}.jpg',
+        localFilePath: path,
+      );
+      return task.copyWith(attachmentUrl: url);
+    } catch (_) {
+      return task;
+    }
   }
 
   Future<List<TaskStep>> _readAllSteps() async {

@@ -38,6 +38,145 @@ class _CalendarDensityScreenState extends State<CalendarDensityScreen> {
     ]);
   }
 
+  Future<void> _openAddScheduleForm(DateTime baseDate) async {
+    final formKey = GlobalKey<FormState>();
+    final titleController = TextEditingController();
+    final courseController = TextEditingController();
+    final locationController = TextEditingController();
+    var startTime = TimeOfDay(hour: DateTime.now().hour.clamp(7, 20), minute: 0);
+    var durationHours = 2;
+
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 20,
+                right: 20,
+                top: 20,
+                bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+              ),
+              child: Form(
+                key: formKey,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Tambah Jadwal (${_shortDate(baseDate)})',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        controller: titleController,
+                        decoration: const InputDecoration(
+                          labelText: 'Nama Jadwal *',
+                          hintText: 'Contoh: Kuliah Pemrograman Mobile',
+                        ),
+                        validator: (v) => (v == null || v.trim().isEmpty)
+                            ? 'Nama jadwal wajib diisi'
+                            : null,
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: courseController,
+                        decoration: const InputDecoration(
+                          labelText: 'Mata Kuliah',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: locationController,
+                        decoration: const InputDecoration(
+                          labelText: 'Lokasi / Ruangan',
+                          hintText: 'Contoh: Gedung FIK R.302',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () async {
+                                final picked = await showTimePicker(
+                                  context: context,
+                                  initialTime: startTime,
+                                );
+                                if (picked != null) {
+                                  setModalState(() => startTime = picked);
+                                }
+                              },
+                              icon: const Icon(Icons.access_time_rounded),
+                              label: Text(
+                                'Mulai ${startTime.hour.toString().padLeft(2, '0')}:${startTime.minute.toString().padLeft(2, '0')}',
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: DropdownButtonFormField<int>(
+                              initialValue: durationHours,
+                              decoration: const InputDecoration(
+                                labelText: 'Durasi',
+                              ),
+                              items: [1, 2, 3]
+                                  .map(
+                                    (h) => DropdownMenuItem(
+                                      value: h,
+                                      child: Text('$h jam'),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (v) {
+                                if (v != null) {
+                                  setModalState(() => durationHours = v);
+                                }
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: () {
+                          if (formKey.currentState?.validate() ?? false) {
+                            Navigator.of(sheetContext).pop(true);
+                          }
+                        },
+                        child: const Text('Simpan Jadwal'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (saved != true || !mounted) return;
+    final start = DateTime(
+      baseDate.year,
+      baseDate.month,
+      baseDate.day,
+      startTime.hour,
+      startTime.minute,
+    );
+    final end = start.add(Duration(hours: durationHours));
+    await ScheduleScope.of(context).createSchedule(
+      title: titleController.text,
+      courseName: courseController.text,
+      locationLabel: locationController.text,
+      startTime: start,
+      endTime: end,
+    );
+  }
+
   Color _levelColor(DensityLevel level, ColorScheme scheme) {
     switch (level) {
       case DensityLevel.rawanBurnout:
@@ -82,6 +221,11 @@ class _CalendarDensityScreenState extends State<CalendarDensityScreen> {
           ),
         ],
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openAddScheduleForm(selectedDay.date),
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Tambah Jadwal'),
+      ),
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
           : errorMessage != null &&
@@ -108,7 +252,7 @@ class _CalendarDensityScreenState extends State<CalendarDensityScreen> {
               : RefreshIndicator(
                   onRefresh: _refresh,
                   child: ListView(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
                     children: [
                       SegmentedButton<bool>(
                         segments: const [
@@ -228,6 +372,12 @@ class _CalendarDensityScreenState extends State<CalendarDensityScreen> {
                               subtitle: Text(
                                 '${_formatTime(s.startTime)} - ${_formatTime(s.endTime)}'
                                 '${s.locationLabel.isNotEmpty ? ' • ${s.locationLabel}' : ''}',
+                              ),
+                              trailing: IconButton(
+                                tooltip: 'Hapus jadwal',
+                                icon: const Icon(Icons.delete_outline_rounded),
+                                onPressed: () => ScheduleScope.of(context)
+                                    .deleteSchedule(s.id),
                               ),
                             ),
                           ),

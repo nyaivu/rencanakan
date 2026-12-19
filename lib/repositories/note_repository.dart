@@ -1,30 +1,122 @@
 import '../models/quick_note.dart';
+import 'local_cache_store.dart';
+import 'supabase_rest_client.dart';
 
-/// Repository untuk menyimpan dan mengelola catatan cepat (draft lokal).
+/// Repository untuk menyimpan dan mengelola catatan cepat (`quick_notes`)
+/// secara persisten (cache lokal offline-first + sinkronisasi Supabase).
 class NoteRepository {
-  final List<QuickNote> _localNotes = [];
+  NoteRepository({
+    LocalCacheStore? cacheStore,
+    SupabaseRestClient? remoteClient,
+  })  : _cacheStore = cacheStore ?? LocalCacheStore(),
+        _remoteClient = remoteClient ?? SupabaseRestClient();
 
-  /// Mengambil seluruh catatan dari penyimpanan lokal.
-  Future<List<QuickNote>> getAllNotes() async {
-    return List.unmodifiable(_localNotes);
+  final LocalCacheStore _cacheStore;
+  final SupabaseRestClient _remoteClient;
+
+  static const String _notesCacheKey = 'quick_notes_cache';
+
+  /// Mengambil seluruh catatan dari cache lokal dan menyinkronkan dengan Supabase bila aktif.
+  Future<List<QuickNote>> getAllNotes({bool preferRemote = true}) async {
+    final cachedRaw = await _cacheStore.readList(_notesCacheKey);
+    var notes = cachedRaw.map(QuickNote.fromJson).toList();
+
+    if (preferRemote && _remoteClient.isConfigured) {
+      try {
+        final remoteRaw = await _remoteClient.fetchTable(
+          'quick_notes',
+          orderBy: 'created_at.desc',
+        );
+        final remoteNotes = remoteRaw.map(QuickNote.fromJson).toList();
+        if (remoteNotes.isNotEmpty) {
+          final merged = <String, QuickNote>{
+            for (final n in remoteNotes) n.id: n,
+            for (final n in notes) n.id: n,
+          };
+          notes = merged.values.toList();
+          await _saveCache(notes);
+        }
+      } catch (_) {
+        // Tetap gunakan cache lokal saat offline.
+      }
+    }
+
+    notes.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return notes;
   }
 
-  /// Menyimpan catatan baru sebagai draft lokal (aman saat offline).
+  /// Menyimpan catatan baru sebagai draft lokal dan mencoba sinkronisasi ke Supabase.
   Future<QuickNote> saveDraft(QuickNote note) async {
-    _localNotes.insert(0, note);
-    return note;
+    final notes = await getAllNotes(preferRemote: false);
+    var saved = note;
+
+    if (_remoteClient.isConfigured) {
+      saved = await _uploadAttachmentIfNeeded(saved);
+      try {
+        await _remoteClient.upsertRow('quick_notes', saved.toJson());
+      } catch (_) {
+        // Draft tetap aman di cache lokal.
+      }
+    }
+
+    final next = [saved, ...notes];
+    await _saveCache(next);
+    return saved;
   }
 
-  /// Memperbarui catatan yang sudah ada di penyimpanan lokal.
+  /// Memperbarui catatan yang sudah ada di cache lokal dan Supabase.
   Future<void> updateNote(QuickNote updated) async {
-    final index = _localNotes.indexWhere((n) => n.id == updated.id);
-    if (index != -1) {
-      _localNotes[index] = updated;
+    final notes = await getAllNotes(preferRemote: false);
+    var target = updated;
+
+    if (_remoteClient.isConfigured) {
+      target = await _uploadAttachmentIfNeeded(target);
+      try {
+        await _remoteClient.upsertRow('quick_notes', target.toJson());
+      } catch (_) {}
+    }
+
+    final next = notes.map((n) => n.id == target.id ? target : n).toList();
+    await _saveCache(next);
+  }
+
+  /// Menghapus catatan berdasarkan ID dari cache lokal dan Supabase.
+  Future<void> deleteNote(String id) async {
+    final notes = await getAllNotes(preferRemote: false);
+    final next = notes.where((n) => n.id != id).toList();
+    await _saveCache(next);
+
+    if (_remoteClient.isConfigured) {
+      try {
+        await _remoteClient.deleteRow('quick_notes', id);
+      } catch (_) {}
     }
   }
 
-  /// Menghapus catatan berdasarkan ID.
-  Future<void> deleteNote(String id) async {
-    _localNotes.removeWhere((n) => n.id == id);
+  Future<QuickNote> _uploadAttachmentIfNeeded(QuickNote note) async {
+    final path = note.imagePath;
+    if (path == null || path.isEmpty || path.startsWith('local://')) {
+      return note;
+    }
+    if (note.imageUrl != null && note.imageUrl!.startsWith('http')) {
+      return note;
+    }
+    try {
+      final url = await _remoteClient.uploadFile(
+        bucket: 'attachments',
+        objectPath: 'quick_notes/${note.id}.jpg',
+        localFilePath: path,
+      );
+      return note.copyWith(imageUrl: url);
+    } catch (_) {
+      return note;
+    }
+  }
+
+  Future<void> _saveCache(List<QuickNote> notes) async {
+    await _cacheStore.writeList(
+      _notesCacheKey,
+      notes.map((n) => n.toJson()).toList(),
+    );
   }
 }
